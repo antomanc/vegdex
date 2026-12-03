@@ -4,7 +4,7 @@ import { parseArgs } from 'node:util';
 import { parseIngredient } from '@vegdex/core';
 import { crawlAll, type CrawlSource } from './crawl';
 import { emitDataset } from './emit';
-import { publishStore, pullStore } from './release';
+import { publishStore, restoreStore } from './release';
 import { loadStore, saveStore } from './store';
 
 const root = path.resolve(import.meta.dirname, '../../..');
@@ -34,10 +34,18 @@ const only = values.sources?.split(',');
 const sources = only ? allSources.filter((s) => only.includes(s.id)) : allSources;
 const log = (msg: string) => console.log(msg);
 
-if (values.pull) {
+/** Download the saved store, or exit non-zero so nothing downstream runs from an empty one. */
+async function restore() {
   log('Downloading the crawl store from the data release…');
-  pullStore(values.store!);
+  try {
+    await restoreStore(values.store!, { log });
+  } catch (err) {
+    console.error((err as Error).message);
+    process.exit(1);
+  }
 }
+
+if (values.pull && command !== 'restore') await restore();
 
 /** Hand a locally emitted store to the daily workflow, which rebuilds and deploys from it. */
 function publish() {
@@ -125,7 +133,8 @@ function weights() {
 }
 const VOLUME_UNITS = new Set(['cup', 'fl oz', 'pint', 'quart']);
 
-if (command === 'crawl') await crawl();
+if (command === 'restore') await restore();
+else if (command === 'crawl') await crawl();
 else if (command === 'weights') weights();
 else if (command === 'emit') {
   emit();
@@ -135,6 +144,6 @@ else if (command === 'emit') {
   emit();
   if (values.publish) publish();
 } else {
-  console.error(`unknown command ${command}; use crawl | emit | run | weights`);
+  console.error(`unknown command ${command}; use restore | crawl | emit | run | weights`);
   process.exit(1);
 }

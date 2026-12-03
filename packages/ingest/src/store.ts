@@ -25,11 +25,32 @@ export interface Store {
   recipes: Record<string, Recipe>;
 }
 
+/** A missing file is a fresh start; a file that is not a store throws, so a run never mistakes it for an empty one. */
 export function loadStore(file: string): Store {
   if (!fs.existsSync(file)) return { version: 1, urls: {}, recipes: {} };
+  return readStore(file);
+}
+
+/** Read and check a store file: gzip (by extension) of a v1 JSON store with `urls` and `recipes` maps. */
+export function readStore(file: string): Store {
   const raw = fs.readFileSync(file);
-  const json = file.endsWith('.gz') ? gunzipSync(raw).toString('utf8') : raw.toString('utf8');
-  return JSON.parse(json) as Store;
+  let json: string;
+  try {
+    json = file.endsWith('.gz') ? gunzipSync(raw).toString('utf8') : raw.toString('utf8');
+  } catch (err) {
+    throw new Error(`${file} is not valid gzip: ${(err as Error).message}`);
+  }
+  let store: unknown;
+  try {
+    store = JSON.parse(json);
+  } catch (err) {
+    throw new Error(`${file} is not valid JSON: ${(err as Error).message}`);
+  }
+  const isMap = (v: unknown) => typeof v === 'object' && v !== null && !Array.isArray(v);
+  const s = store as Partial<Store> | null;
+  if (!isMap(s) || s!.version !== 1 || !isMap(s!.urls) || !isMap(s!.recipes))
+    throw new Error(`${file} is not a v1 store with urls and recipes maps`);
+  return s as Store;
 }
 
 export function saveStore(file: string, store: Store): void {

@@ -1,8 +1,9 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
-import { publishStore, pullStore, type GhRunner } from '../src/release';
+import { publishStore, restoreStore, type GhRunner } from '../src/release';
 
 function fakeGh(fail: (args: string[]) => boolean = () => false) {
   const calls: { args: string[]; stdio?: string }[] = [];
@@ -21,15 +22,6 @@ function emitted(assets: string[]): string {
 }
 
 describe('Data release', () => {
-  it('pulls the store to the exact path this run reads', () => {
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vegdex-pull-'));
-    const store = path.join(dir, 'nested', 'custom-store.json.gz');
-    const { gh, calls } = fakeGh();
-    pullStore(store, gh);
-    expect(calls[0]!.args).toEqual(['release', 'download', 'data', '--pattern', 'store.json.gz', '--output', store, '--clobber']);
-    expect(fs.existsSync(path.dirname(store))).toBe(true);
-  });
-
   it('creates the release when the data release is missing, uploads the run outputs and deploys without a crawl', () => {
     const store = emitted(['crawl-report.json']);
     const { gh, calls } = fakeGh((args) => args[0] === 'release' && args[1] === 'view');
@@ -73,4 +65,61 @@ describe('Data release', () => {
     expect(() => publishStore('/tmp/data/custom.gz', gh)).toThrow(/store\.json\.gz/);
     expect(calls).toEqual([]);
   });
+});
+
+/** A gh whose `release download` writes each queued body (or fails on null) into the --dir it is given. */
+function fakeDownloads(bodies: (Buffer | null)[]) {
+  const calls: { args: string[]; timeoutMs?: number }[] = [];
+  const gh: GhRunner = (args, _stdio, timeoutMs) => {
+    calls.push({ args, timeoutMs });
+    const body = bodies.shift();
+    if (!body) throw new Error('HTTP 502');
+    fs.writeFileSync(path.join(args[args.indexOf('--dir') + 1]!, 'store.json.gz'), body);
+  };
+  return { gh, calls };
+}
+
+const valid = gzipSync(JSON.stringify({ version: 1, urls: { 'https://a/': { s: 'r', lm: null, at: '2026-12-01' } }, recipes: { a: { id: 'a' } } }));
+
+describe('Store restore', () => {
+  function target() {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vegdex-restore-'));
+    return path.join(dir, 'nested', 'store.json.gz');
+  }
+  const opts = { wait: async () => {}, log: () => {} };
+
+  it('restores a valid store on the first attempt, with a timeout, and leaves no temporary files', async () => {
+    const store = target();
+    const { gh, calls } = fakeDownloads([valid]);
+    await restoreStore(store, { ...opts, gh });
+    expect(fs.readFileSync(store)).toEqual(valid);
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.timeoutMs).toBeGreaterThan(0);
+    expect(fs.readdirSync(path.dirname(store))).toEqual(['store.json.gz']);
+  });
+
+  it('retries after a transient failure', async () => {
+    const store = target();
+    const { gh, calls } = fakeDownloads([null, valid]);
+    await restoreStore(store, { ...opts, gh });
+    expect(calls).toHaveLength(2);
+    expect(fs.readFileSync(store)).toEqual(valid);
+  });
+
+  for (const [name, body] of [
+    ['an unavailable download', null],
+    ['a corrupt gzip', Buffer.from('not gzip')],
+    ['JSON that is not a store', gzipSync(JSON.stringify({ version: 1, urls: {}, recipes: [] }))]
+  ] as const) {
+    it(`fails after every attempt on ${name} and keeps the store it had`, async () => {
+      const store = target();
+      fs.mkdirSync(path.dirname(store), { recursive: true });
+      fs.writeFileSync(store, 'previous');
+      const { gh, calls } = fakeDownloads([body, body, body]);
+      await expect(restoreStore(store, { ...opts, gh, attempts: 3 })).rejects.toThrow(/after 3 attempts/);
+      expect(calls).toHaveLength(3);
+      expect(fs.readFileSync(store, 'utf8')).toBe('previous');
+      expect(fs.readdirSync(path.dirname(store))).toEqual(['store.json.gz']);
+    });
+  }
 });

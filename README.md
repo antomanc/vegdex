@@ -84,7 +84,7 @@ pnpm coverage               # translation coverage and gaps
 
 Playwright needs a Chromium installation; run `pnpm exec playwright install chromium` if it is missing. See the [testing guide](docs/agents/testing.md) for the full checks and [local model fills](docs/local-model-fills.md) for vocabulary work.
 
-The crawl store is kept in the `data` release, outside git. Ingest writes vegan-check rejections to `.data/excluded.json`, held recipes to `.data/held.json` and the per-source crawl counts to `.data/crawl-report.json`.
+The crawl store is kept in the `data` release, outside git. The daily workflow stops before crawling or deploying when it cannot restore a valid store (`pnpm ingest restore`); to start from an empty store on purpose, run it by hand with `bootstrap` on. Ingest writes vegan-check rejections to `.data/excluded.json`, held recipes to `.data/held.json` and the per-source crawl counts to `.data/crawl-report.json`.
 
 ## Contributing
 

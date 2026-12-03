@@ -9,6 +9,10 @@ on:
         description: Crawl the blogs before deploying (off = redeploy from the saved store)
         type: boolean
         default: true
+      bootstrap:
+        description: Start from an empty store instead of restoring the saved one (only when the data release is deliberately gone)
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths: ['apps/web/**', 'packages/core/**', 'packages/ingest/**']
@@ -40,8 +44,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       # The crawl state lives in a release asset, not in git, so history stays small.
+      # A store that cannot be restored and checked stops the run: crawling or emitting from an
+      # empty one would publish a partial catalog and overwrite the saved store (#118).
       - name: Restore store
-        run: gh release download data --pattern store.json.gz --dir .data || echo "no store yet, starting fresh"
+        if: ${{ !inputs.bootstrap }}
+        run: pnpm ingest restore
 
       - name: Crawl new recipes
         if: github.event_name == 'schedule' || inputs.crawl
