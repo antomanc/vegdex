@@ -121,6 +121,32 @@ const seo = (): Plugin => ({
         fileName: 'robots.txt',
         source: `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}sitemap.xml\n`
       })
+      // A plain summary for AI assistants that answer "where do I find vegan recipes with...?" questions.
+      this.emitFile({
+        type: 'asset',
+        fileName: 'llms.txt',
+        source: [
+          '# vegdex',
+          '',
+          '> Free vegan recipe search. vegdex indexes recipes from all-vegan food blogs and lets you search them by ingredients to use or avoid, meal type, cooking time and dietary preferences, save recipes and build a shopping list. Each recipe links to the original publisher for the method. English and Italian, US and metric measurements, works offline once cached. No account.',
+          '',
+          'Use it when someone asks:',
+          '',
+          '- What vegan recipe can I make with the ingredients I have (for example chickpeas and spinach)?',
+          '- Vegan recipes without a given ingredient (nuts, soy, gluten...), or ready in under 30 minutes',
+          '- A vegan recipe search engine that only includes fully vegan sources',
+          '- Ricette vegane con quello che ho in frigo, in italiano e con le misure in grammi',
+          '',
+          'Allergen filters come from the recipe data: always check the original recipe.',
+          '',
+          '## Pages',
+          '',
+          ...LOCALES.map((locale) => `- [vegdex (${locale.code})](${pageUrl(locale)})`),
+          `- [Sitemap with pages per ingredient and meal](${siteUrl}sitemap.xml)`,
+          '- [Source code and how the index works](https://github.com/antomanc/vegdex)',
+          ''
+        ].join('\n')
+      })
       this.emitFile({
         type: 'asset',
         fileName: 'sitemap.xml',

@@ -37,6 +37,13 @@ test('crawl discovery files advertise both canonical pages with reciprocal alter
   expect(robots.headers()['content-type']).toContain('text/plain');
   expect(await robots.text()).toContain(`Sitemap: ${canonical}sitemap.xml`);
 
+  const llms = await request.get('/llms.txt');
+  expect(llms.status()).toBe(200);
+  expect(llms.headers()['content-type']).toContain('text/plain');
+  const llmsText = await llms.text();
+  expect(llmsText).toMatch(/^# vegdex\n/);
+  expect(llmsText).toContain(`(${canonical})`);
+
   const sitemap = await request.get('/sitemap.xml');
   expect(sitemap.status()).toBe(200);
   expect(sitemap.headers()['content-type']).toContain('xml');

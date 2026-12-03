@@ -18,7 +18,7 @@ const base = import.meta.env.BASE_URL
 registerRoute(new NavigationRoute((options) => {
   const locale = LOCALES.find((locale) => locale.prefix && options.url.pathname.startsWith(`${base}${locale.prefix}/`)) ?? BASE_LOCALE
   return createHandlerBoundToURL(`${base}${locale.prefix ? `${locale.prefix}/` : ''}index.html`)(options)
-}, { denylist: [/\/data\//, /\/(recipes|ricette)\//, /\/(robots\.txt|sitemap\.xml)$/, /\.webmanifest$/] }))
+}, { denylist: [/\/data\//, /\/(recipes|ricette)\//, /\/(robots\.txt|sitemap\.xml|llms\.txt)$/, /\.webmanifest$/] }))
 
 // A detail shard is fetched only when one of its recipes opens, so a cached copy can be weeks older
 // than the catalog beside it, from before its lines were translated. Ask the network; the cache is for offline.
