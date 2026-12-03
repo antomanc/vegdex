@@ -20,6 +20,28 @@ Find vegan recipes by ingredient, meal or cooking time. Save the ones you like, 
 
 The app runs in your browser. Every source is an all-vegan publisher, and an additional ingredient check excludes recipes that name an animal product without a plant-based qualifier. Check the original recipe for allergens: filters are derived from the available recipe data.
 
+## FAQ
+
+**What vegan recipe can I make with what I have in the fridge?**
+Add what you have to the fridge in [vegdex](https://vegdex.antomanc.com/): it shows the recipes that
+use most of it, with at most three things to buy. You can also exclude ingredients you don't want.
+
+**Is there a vegan recipe search that only includes fully vegan recipes?**
+Yes. Every source in vegdex is an all-vegan blog, and an extra ingredient check drops any recipe
+that names an animal product without a plant-based qualifier.
+
+**Can I find quick vegan recipes that are gluten-free, nut-free or soy-free?**
+Filter by cooking time and by gluten-free, nut-free or soy-free. These filters come from the
+recipe data, so check the original recipe if you have an allergy.
+
+**Does it work in Italian, with grams instead of cups?**
+Yes. The interface and ingredient lists are in English or Italian, and the metric switch shows
+grams and millilitres (estimates are marked `≈`).
+
+**Is it free? Do I need an account?**
+Free, no account, no cookies. Saved recipes and the shopping list stay in your browser, and the
+app keeps working offline once its data is cached.
+
 ## Run locally
 
 You need Node.js 22.12 or later and pnpm. The project pins pnpm in `package.json` and uses Node 24 in `mise.toml`.
