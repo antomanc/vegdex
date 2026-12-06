@@ -36,7 +36,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v5
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -80,7 +80,7 @@ jobs:
           # GoatCounter site code (a repository variable); without it no creator-link event script is added.
           GOATCOUNTER_SITE: ${{ vars.GOATCOUNTER_SITE }}
 
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: apps/web/dist
 
@@ -96,7 +96,5 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
-        with:
-          # A run that changes every recipe detail file syncs for longer than the default ten minutes.
-          timeout: 1800000
+        # Runs for at most ten minutes: deploy-pages caps its timeout input at 600000 ms.
+        uses: actions/deploy-pages@v5
