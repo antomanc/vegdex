@@ -13,7 +13,7 @@ export function findNonVeganConcepts(lines: string[], lookup: IngredientLookup, 
     parseLine(line, lookup, language).flatMap(named).filter((concept) => vegan[concept] === 'no').map((concept) => ({ concept, line })));
   return lines.flatMap((line) => {
     const normalized = normalizeLine(line);
-    if (NON_INGREDIENT.test(normalized)) return [];
+    if (NON_INGREDIENT.test(normalized) || SHARED_PLANT_NOUN.test(normalized.toLowerCase())) return [];
     return ingredientOptions(normalized, lookup).flatMap((option) =>
       // Same scope as the text check: a qualifier on this option ("(i used soy yogurt)") counts.
       PLANT_QUALIFIER.test(option.toLowerCase()) ? [] : named(parseIngredient(option, lookup)).filter((concept) => vegan[concept] === 'no').map((concept) => ({ concept, line })));
@@ -77,13 +77,13 @@ const withNote = (parts: string[], note: string) => note ? [...parts.slice(0, -1
  */
 const ANIMAL_TERMS: [string, RegExp][] = [
   ['egg', /\beggs?\b|\begg (?:yolks?|whites?)\b|\byolks?\b|\bmayo(?:nnaise)?\b|\bkewpie\b|\bladyfingers?\b|\bsavoiardi\b|\baioli\b/],
-  ['butter', /\bbutter\b(?![\s-]?(?:beans?|lettuce|extract|flavou?r))/],
+  ['butter', /\bbutter\b(?![\s-]?(?:beans?|(?:leaf )?lettuce|squash|extract|flavou?r))/],
   ['ghee', /\bghee\b/],
   ['milk', /\b(?:whole |skim |cow'?s |dairy |condensed |evaporated |powdered )?milk\b(?!\s?(?:of choice|alternative|substitute))/],
   ['cream', /\b(?:heavy |double |single |whipping |sour )?cream\b(?! of tartar)/],
   ['cheese', /\b(?:cheese|parmesan|parmigiano|cheddar|mozzarella|feta|ricotta|mascarpone|gruyere|brie|halloumi|paneer|pecorino|gouda)\b/],
   ['yogurt', /\b(?:yogh?urt|yoghourt)\b/],
-  ['honey', /\bhoney\b(?![\s-]?dew)/],
+  ['honey', /\bhoney\b(?![\s-]?(?:dew|crisp))/],
   ['gelatin', /\bgelatine?\b/],
   ['meat', /\b(?:chicken|beef|pork|bacon|ham|lamb|turkey|veal|duck|sausage|prosciutto|pancetta|chorizo|salami|pepperoni|lard|suet|bone broth)\b/],
   ['fish', /\b(?:fish|anchov(?:y|ies)|tuna|salmon|shrimp|prawns?|crab|lobster|scallops?|oysters?|clams?|mussels?|squid|cod|sardines?|bonito|dashi)\b/],
@@ -110,12 +110,18 @@ const PLANT_QUALIFIER = new RegExp(
       'veganer?', 'veganen?', 'veganes',
       'flavou?r(?:ed)?', 'oatly', 'egg[\\s-]?like', 'egg roll', 'egg[\\s-]?sized', 'kala namak', 'black salt', 'bits',
       'butter lettuce', "lamb'?s lettuce", 'beef(?:steak)? tomato(?:e?s)?', 'mock', 'faux', 'tofurkey', 'spice (?:mix|blend)',
-      'golden milk', 'milk bag', 'starter', 'easter egg', 'stabili[sz]er', 'oyster (?:crackers?|mushrooms?)', 'cream (?:of )?tart[ae]r', 'bread (?:&|and) butter',
+      'golden milk', 'milk bag', 'vegetarian oyster sauce', 'kombu', 'watermelon', 'mold', 'starter', 'easter egg', 'stabili[sz]er', 'oyster (?:crackers?|mushrooms?)', 'cream (?:of )?tart[ae]r', 'bread (?:&|and) butter',
       // References to a component made earlier in the same recipe.
       'from above', 'recipe', 'mixture', 'batter', 'powder from'
     ].join('|') +
     String.raw`)s?\b`
 );
+
+/**
+ * Lines where an animal-sounding word is part of a plant name that the "or" split cuts in two:
+ * "oyster, maitake, or king oyster mushrooms", "butter or bibb lettuce", "butter or cannellini beans".
+ */
+const SHARED_PLANT_NOUN = /\boyster\b(?! sauce)[^;]*\bmushrooms?\b|\bbutter or [a-z]+ (?:lettuce|beans?)\b/;
 
 /** Lines that are headings or tips rather than ingredients. */
 const NON_INGREDIENT = /^(?:for the|note|tip|see|garnish|serve)\b/i;
@@ -126,7 +132,7 @@ export function findNonVegan(lines: string[], language = 'en'): { term: string; 
   const hits: { term: string; line: string }[] = [];
   for (const raw of lines) {
     const line = normalizeLine(raw).toLowerCase();
-    if (!line || NON_INGREDIENT.test(line)) continue;
+    if (!line || NON_INGREDIENT.test(line) || SHARED_PLANT_NOUN.test(line)) continue;
     // Only the ingredient itself counts, not asides like "(omit for unsalted butter)" or "or more milk".
     const item = line.replace(/\([^)]*\)?/g, ' ').split(/,|;|\s(?:or|oder|bzw\.?)\s/)[0]!;
     const term = ANIMAL_TERMS.find(([, re]) => re.test(item))?.[0];

@@ -19,6 +19,16 @@ describe('findNonVegan', () => {
     '1 butternut squash',
     '1 cup nutritional yeast',
     '10.053 oz oyster mushrooms',
+    '1 lb oyster, maitake, or king trumpet/king oyster mushrooms',
+    '1 tablespoon vegetarian oyster sauce',
+    '1 sheet dashi kombu',
+    '1 head butter or bibb lettuce',
+    '12 pieces of butter leaf lettuce',
+    '1/2 of a small butter squash',
+    '2 15 ounce butter or cannellini beans',
+    '2 large honey crisp or granny smith apples',
+    '1 serving of watermelon tuna',
+    'cream horn molds (see notes)',
     'vanilla ice cream or whipped topping',
     '3/4 teaspoon salt (omit for unsalted butter)',
     '1/4 cup club soda (or use more milk)',
@@ -66,7 +76,10 @@ describe('findNonVegan', () => {
     ['1/4 cup shredded parmesan cheese', 'cheese'],
     ['2 eggs, or 2 flax eggs', 'egg'],
     ['1/2 cup kewpie mayonnaise', 'egg'],
-    ['1 large egg (wilcox organic cage free)', 'egg']
+    ['1 large egg (wilcox organic cage free)', 'egg'],
+    ['1 tbsp oyster sauce', 'fish'],
+    ['2 tbsp butter or olive oil', 'butter'],
+    ['1 tbsp dashi powder', 'fish']
   ])('flags %s', (line, term) => {
     expect(findNonVegan([line])[0]?.term).toBe(term);
   });
