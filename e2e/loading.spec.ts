@@ -65,3 +65,30 @@ test('a catalog the worker cannot read shows the load error, and trying again re
   await page.getByRole('button', { name: 'Try again', exact: true }).click();
   await expect(page.getByTestId('recipe-card')).toHaveText([/Red Lentil Soup/]);
 });
+
+test('a late transition cannot paint over a newer search result', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/?q=quark');
+  await expect(page.getByTestId('result-count')).toHaveText('0 recipes');
+  // Delay only the browser's paint callback, not the worker or the next keystroke.
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'startViewTransition', {
+      value: (paint: () => Promise<void>) => {
+        const finished = new Promise<void>((release) => {
+          document.addEventListener('paint-first', () => release(), { once: true });
+        }).then(paint).then(() => { document.documentElement.dataset.painted = 'done'; });
+        document.documentElement.dataset.painted = 'pending';
+        return { finished };
+      }
+    });
+  });
+  const search = page.getByRole('searchbox');
+  await search.fill('Quark Pancakes');
+  await expect(page.locator('html')).toHaveAttribute('data-painted', 'pending');
+  await search.fill('plant milk');
+  const cards = page.getByTestId('recipe-card');
+  await expect(cards).toHaveText([/Fluffy Vegan Pancakes/]);
+  await page.evaluate(() => document.dispatchEvent(new Event('paint-first')));
+  await expect(page.locator('html')).toHaveAttribute('data-painted', 'done');
+  await expect(cards).toHaveText([/Fluffy Vegan Pancakes/]);
+});

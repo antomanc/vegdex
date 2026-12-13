@@ -72,6 +72,9 @@
   "no_matches_filter": "Nessun risultato. Prova a togliere un filtro",
   "active_filters": "Filtri attivi",
   "from_source": "Da {source}",
+  "missing_recipe": "La ricetta del link non è disponibile. Cercane un’altra per nome o ingrediente.",
+  "conflicting_ingredients": "Hai incluso ed escluso gli stessi ingredienti: {names}.",
+  "keep_excluded": "Tieni solo l’esclusione",
   "load_error": "Non riesco a caricare le ricette. Controlla la connessione e riprova.",
   "remove_suggestion": "Togli “{label}”",
   "clear_the_search": "Cancella la ricerca",
@@ -80,7 +83,7 @@
   "saved": "Salvate",
   "search_recipes": "Cerca ricette",
   "search_saved": "Cerca tra le ricette salvate",
-  "search_placeholder": "Cerca ricette o ingredienti",
+  "search_placeholder": "Ricette o ingredienti",
   "try_again": "Riprova",
   "loading_recipes": "Caricamento ricette…",
   "empty_shelf": "Banco vuoto",
@@ -390,7 +393,7 @@
   ],
   "week_button": "La settimana",
   "week_title": "La tua settimana",
-  "week_hint": "Cene che condividono la spesa, dai tuoi filtri. Cambia quelle che non ti vanno.",
+  "week_hint": "Più cene con gli stessi ingredienti. Cambia quelle che non ti vanno.",
   "week_dinners_label": "Cene",
   "week_dinners": [
     {
@@ -411,6 +414,9 @@
   "week_more": "Più cene",
   "week_planning": "Preparo la tua settimana…",
   "week_none": "Nessuna cena con questi filtri. Togline uno e riprova.",
+  "week_ready": "Cene trovate: {found} su {count}",
+  "week_undo": "Annulla",
+  "week_exhausted": "Hai esaurito le alternative. Annulla l’ultima modifica per tornare alle cene precedenti.",
   "week_items": [
     {
       "declarations": [

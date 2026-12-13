@@ -72,6 +72,9 @@
   "no_matches_filter": "No matches. Loosen a filter",
   "active_filters": "Active filters",
   "from_source": "From {source}",
+  "missing_recipe": "That recipe is unavailable. Search by name or ingredient to find another.",
+  "conflicting_ingredients": "Both required and excluded: {names}.",
+  "keep_excluded": "Keep excluded only",
   "load_error": "Couldn't load the recipes. Check your connection and try again.",
   "remove_suggestion": "Remove “{label}”",
   "clear_the_search": "Clear the search",
@@ -80,7 +83,7 @@
   "saved": "Saved",
   "search_recipes": "Search recipes",
   "search_saved": "Search your saved recipes",
-  "search_placeholder": "Search recipes or ingredients",
+  "search_placeholder": "Recipes or ingredients",
   "try_again": "Try again",
   "loading_recipes": "Loading recipes…",
   "empty_shelf": "Empty shelf",
@@ -390,7 +393,7 @@
   ],
   "week_button": "My week",
   "week_title": "Your week",
-  "week_hint": "Dinners that share their shopping, from your filters. Swap any you don’t fancy.",
+  "week_hint": "Cook more dinners with the same ingredients. Swap any you don’t fancy.",
   "week_dinners_label": "Dinners",
   "week_dinners": [
     {
@@ -411,6 +414,9 @@
   "week_more": "More dinners",
   "week_planning": "Planning your week…",
   "week_none": "No dinners match these filters. Remove one and plan again.",
+  "week_ready": "Dinners found: {found} of {count}",
+  "week_undo": "Undo",
+  "week_exhausted": "No dinners match these filters. Undo to bring back your previous choices.",
   "week_items": [
     {
       "declarations": [

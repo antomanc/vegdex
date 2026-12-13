@@ -145,7 +145,7 @@ input { caret-color: var(--sign-red); }
   .pill.jump { padding: 0 11px; }
   .top-actions { gap: 2px; }
   :root { --edge: 12px; }
-  .brand { font-size: 1.5rem; gap: 6px; }
+  .brand { font-size: min(1.5rem, 7.5vw); gap: 6px; }
 }
 /* The smallest phones drop the leaf so the wordmark and all three keys stay on one line. */
 @media (max-width: 359px) { .logo { display: none; } }
@@ -174,6 +174,7 @@ input { caret-color: var(--sign-red); }
   border: 1.5px solid var(--control-border); background: var(--surface-subtle); font-size: 1rem;
   transition: background-color 160ms ease-out, border-color 160ms ease-out;
 }
+.search input:placeholder-shown { padding-right: 12px; }
 .search input:focus-visible { outline-offset: 0; border-color: var(--green); background: var(--surface); outline-width: 2px; }
 .search input::-webkit-search-cancel-button {
   -webkit-appearance: none; appearance: none; display: none; background: var(--ink);
@@ -260,11 +261,11 @@ input { caret-color: var(--sign-red); }
 .more-count { display: none; }
 
 @media (max-width: 699px) {
-  /* Two tight rows on phones: 3 equal shortcuts on top, full-width time + round More key underneath. */
+  /* Two tight rows on phones: 3 shortcuts sized to their copy on top, full-width time + round More key underneath. */
   .pills.controls-bar { flex-direction: column; align-items: stretch; gap: 7px; }
-  .shortcuts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; }
+  .shortcuts { display: grid; grid-template-columns: repeat(3, auto); align-items: stretch; gap: 6px; width: 100%; }
   .shortcut { min-height: 44px; padding: 0 8px; font-size: 0.82rem; gap: 5px; min-width: 0; }
-  .shortcut span:not(.shortcut-count) { overflow: hidden; text-overflow: ellipsis; }
+  .shortcut span:not(.shortcut-count) { white-space: normal; text-wrap: balance; overflow-wrap: anywhere; }
   .shortcut-count { position: absolute; top: -5px; right: -4px; }
   .filter-controls { display: flex; align-items: center; gap: 6px; width: 100%; }
   .filter-controls .segmented { flex: 1 1 auto; min-width: 0; }
@@ -283,7 +284,10 @@ input { caret-color: var(--sign-red); }
 }
 /* Every time stays at least 44px wide. */
 .seg { min-width: 44px; }
-@media (max-width: 379px) { .seg .seg-unit { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+@media (max-width: 379px) {
+  .filter-controls .seg { padding-inline: 2px; white-space: normal; }
+  .filter-controls .seg-unit { font: 600 0.78rem var(--body); }
+}
 
 .pills.wrap { flex-wrap: wrap; overflow: visible; padding: 0; margin: 0; }
 .pill {
@@ -338,6 +342,9 @@ input { caret-color: var(--sign-red); }
 .field input:focus-visible { border-color: var(--green); }
 /* Add is a step inside the sheet, not its action: "Show N recipes" stays the one solid button. */
 .btn-sm { min-height: 44px; padding: 0 18px; border-radius: 6px; border: 1.5px solid var(--green); background: transparent; color: var(--green); font-size: 0.88rem; font-weight: 600; }
+/* Pasted terms can be a single long word. Keep the label and its remove key inside the viewport. */
+.active-filters li, .chips li, .chip, .loosen { min-width: 0; max-width: 100%; }
+.status, .chip, .loosen { overflow-wrap: anywhere; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip { display: inline-flex; align-items: center; gap: 4px; border: 1.5px solid var(--green); color: var(--ink); border-radius: 4px; font-weight: 600; min-height: 40px; padding: 4px 10px 4px 12px; font-size: 0.86rem; background: var(--surface); transition: scale 220ms var(--ease-out), opacity 180ms ease-out, translate 220ms var(--ease-out), border-color 160ms ease-out, color 160ms ease-out; }
 @media (max-width: 699px) { .chip { min-height: 44px; } }
@@ -399,6 +406,9 @@ main {
   font-size: 0.88rem; line-height: 1.4; color: var(--ink); text-wrap: balance;
 }
 .stall-tip .text-btn { flex: none; text-decoration: none; padding: 0; width: 44px; min-height: 44px; display: grid; place-items: center; }
+.ingredient-conflict { text-align: center; overflow-wrap: anywhere; }
+.ingredient-conflict p { margin: 0; color: var(--ink); text-wrap: balance; }
+.ingredient-conflict .text-btn { color: var(--green); }
 .loosen {
   display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-height: 56px; padding: 6px 24px; margin-bottom: 6px;
   border: 0; border-radius: 8px; background: var(--green); color: var(--on-green); font-weight: 650;
@@ -620,9 +630,27 @@ li:nth-child(even) > .card:has(.card-open:active) .time { rotate: 10deg; scale: 
 .card-fields > div + div { border-left: 1px solid var(--line); }
 .card-fields dt { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
 .card-fields dd span { white-space: nowrap; }
-@media (max-width: 359px) { .card-fields dt { white-space: nowrap; font-size: 0.7rem; letter-spacing: 0.03em; } .card-fields > div { padding-inline: 6px; } .units-row .label { min-width: auto; } }
+@media (max-width: 419px) {
+  /* Protect the intrinsic width of the tag. Long serving info can wrap instead of overlapping its neighbours. */
+  .card-fields dt { letter-spacing: 0.03em; }
+  .card-fields > div { padding-inline: 6px; }
+  .card-fields > div:first-child { flex: 0 0 auto; }
+  .card-fields > div:last-child { padding-right: 0; }
+  .card-fields dd span { white-space: normal; }
+  .card-fields > div:nth-child(2) { min-width: min-content; }
+  .units-row .label { min-width: auto; }
+}
 .card-fields dd { margin: 4px 0 0; font-size: 0.95rem; font-weight: 600; line-height: 1.35; font-variant-numeric: tabular-nums; }
-.recipe-head h2 { margin-right: 0; }
+@media (max-width: 359px) {
+  .card-fields { flex-wrap: wrap; }
+  .card-fields > div:first-child { flex: 1 1 auto; }
+  .card-fields > div:nth-child(3) { flex-basis: 100%; padding-left: 0; border-left: 0; border-top: 1px solid var(--line); }
+  .card-fields > div:nth-child(3) dd { display: flex; flex-wrap: wrap; gap: 2px 14px; }
+  .card-fields > div:nth-child(3) br { display: none; }
+}
+.recipe-head h2 { margin-right: 0; overflow-wrap: anywhere; }
+/* Without a photo, Close floats beside the first line of the title. */
+@media (max-width: 899px) { .recipe-head h2:first-child { margin-right: 48px; } }
 .card-fields .tag { white-space: nowrap; display: inline-block; margin-top: 6px; font-size: 0.95rem; }
 .badges { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 0; font-size: 0.84rem; line-height: 1.45; }
 .badges li { font-weight: 600; color: var(--ink); }
@@ -782,17 +810,11 @@ p.small a { display: inline-flex; align-items: center; min-height: 44px; color: 
   .recipe-sheet .actions .cta { flex: 1 1 0; min-width: 0; padding: 6px 10px; font-size: 0.88rem; line-height: 1.2; }
   .recipe-sheet .actions .recipe-secondary-actions { gap: 8px; }
 }
-/* Long Italian “Cucina su …” needs its own row under 360px so the creator link stays tappable. */
-@media (max-width: 359px) {
-  .recipe-sheet .actions { flex-direction: column; align-items: stretch; }
-  .recipe-sheet .actions .recipe-secondary-actions { flex: none; width: 100%; }
-  .recipe-sheet .actions .cta {
-    flex: 1 1 auto; width: 100%; min-width: 0; justify-content: center;
-    padding: 10px 12px; font-size: 0.92rem; line-height: 1.25; text-wrap: balance;
-  }
+@media (min-width: 380px) and (max-width: 699px) {
+  .recipe-sheet .actions .cta { flex-basis: 170px; }
 }
 @media (max-width: 699px) {
-  .recipe-sheet .actions .cta { flex-basis: 170px; }
+  .recipe-sheet .actions .cta span { overflow-wrap: anywhere; }
   .recipe-secondary-actions { flex: none; }
   .recipe-secondary-actions .save:first-child { flex: none; width: 48px; padding: 0; justify-content: center; }
   .recipe-secondary-actions .save:first-child .save-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -891,9 +913,11 @@ html.theme-awning::view-transition-new(root) {
 
 /* The week: dinners in order, each with a swap, and what the shop comes to. */
 .week-sheet #week-title { margin-bottom: 6px; }
-.week-count { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 6px; padding-bottom: 12px; border-bottom: 3px solid var(--rule); }
+.week-count { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 6px; padding-bottom: 12px; border-bottom: 3px solid var(--rule); }
 .week-count .label { color: var(--ink); font-weight: 600; }
-.week-shop { margin: 14px 0 8px; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.week-progress { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 44px; font-size: 0.88rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.week-progress .text-btn { flex: none; color: var(--green); }
+.week-shop { margin: 4px 0 8px; display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline; font-variant-numeric: tabular-nums; }
 .week-shop strong { font-family: var(--display); font-weight: 400; font-size: 1.15rem; line-height: 1.2; }
 .week-shop .muted { font-size: 0.88rem; }
 .week-shared-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; margin: 0 0 8px; font-size: 0.85rem; line-height: 1.45; }
@@ -902,6 +926,12 @@ html.theme-awning::view-transition-new(root) {
 .week-shared li { font-weight: 600; color: var(--ink); }
 .week-shared li + li::before { content: '·'; margin: 0 6px; color: var(--muted); font-weight: 400; }
 .week-shared .times { color: var(--green); font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) {
+  .week-sheet .sheet-footer { gap: 6px; }
+  .week-sheet .sheet-footer .text-btn { padding-inline: 4px; max-width: 40%; }
+  .week-sheet .sheet-footer .cta { padding: 6px 10px; font-size: 0.88rem; }
+  .week-sheet .stepper .value { min-width: 5em; }
+}
 .week-list { list-style: none; margin: 8px 0 0; padding: 0; }
 .week-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); }
 .week-row .day { flex: none; width: 22px; font-family: var(--display); font-size: 1rem; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }

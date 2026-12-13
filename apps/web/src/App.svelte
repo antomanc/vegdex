@@ -4,7 +4,7 @@
   import { catalog, type Found, type Loaded } from './lib/catalog-client'
   import { loadCatalogData, loadFirstPage, loadLookup } from './lib/data'
   import {
-    activeCount, activeFilters, browseMode, clearFilters, defaultSort, filters, forgetUnsavedAmounts, fridge, isLanding, readUrl, removeFilter, saved, showCatalog, showSaved, showShelf, sourceNames, toQuery, writeUrl,
+    activeCount, activeFilters, browseMode, conflictingIngredients, clearFilters, defaultSort, filters, forgetUnsavedAmounts, fridge, isLanding, readUrl, removeFilter, saved, showCatalog, showSaved, showShelf, sourceNames, toQuery, writeUrl,
     type Sort
   } from './lib/state.svelte'
   import { m, countArgs, formatNumber, pageLocale, rememberLanguage, takeSkipEarly } from './lib/i18n'
@@ -16,6 +16,7 @@
   import { theme, toggleTheme } from './lib/theme.svelte'
   import FilterBar from './lib/FilterBar.svelte'
   import ActiveFilters from './lib/ActiveFilters.svelte'
+  import IngredientConflict from './lib/IngredientConflict.svelte'
   import Icon from './lib/Icon.svelte'
   import RecipeCard from './lib/RecipeCard.svelte'
   import RecipeSheet from './lib/RecipeSheet.svelte'
@@ -50,6 +51,7 @@
   let titlesVersion = $state(0)
   let error = $state<string | null>(null)
   let openId = $state<string | null>(initial.openId)
+  let missingLink = $state(false)
   let openRow = $state.raw<CatalogRecipe | null>(null)
   // Null until the worker answers: the shopping list must not open on an empty list and forget its ticks.
   let savedRecipes = $state.raw<CatalogRecipe[] | null>(null)
@@ -124,6 +126,7 @@
 
   // Shelf signature ignores limit so infinite scroll does not re-crossfade the grid.
   let shelfSig = ''
+  let shelfRevision = 0
   latest(
     () => {
       if (!loaded) return
@@ -138,7 +141,11 @@
       const queryChanged = sig !== shelfSig
       const hadShelf = found !== null
       shelfSig = sig
-      const apply = () => { found = f }
+      // latest() orders worker replies, but an older transition can still paint after a newer direct update.
+      const revision = ++shelfRevision
+      const apply = () => {
+        if (revision === shelfRevision) found = f
+      }
       if (hadShelf && queryChanged) {
         document.documentElement.classList.add('vt-shelf')
         const run = startVt(async () => {
@@ -178,6 +185,10 @@
     },
     ([row]) => {
       if (row) openRow = row
+      else {
+        missingLink = true
+        openId = null
+      }
     },
     failed
   )
@@ -200,7 +211,7 @@
   let loosen = $state.raw<{ label: string; apply: () => void; n: number; isSearch: boolean } | null>(null)
   latest(
     () => {
-      if (!found || found.total || mode === 'saved') return void (loosen = null)
+      if (!found || found.total || mode === 'saved' || conflictingIngredients().length) return void (loosen = null)
       const active = activeFilters()
       const options = active.map((f) => ({ label: m.remove_suggestion({ label: f.label }), apply: () => removeFilter(f), patch: f.patch, isSearch: false }))
       if (filters.text.trim()) options.push({ label: m.clear_the_search(), apply: () => (filters.text = ''), patch: { text: '' }, isSearch: true })
@@ -304,6 +315,7 @@
 
   /** A recipe opened from a sheet: the row is at hand, so it opens at once. */
   function openRecipe(recipe: CatalogRecipe) {
+    missingLink = false
     openRow = recipe
     openId = recipe.id
   }
@@ -385,6 +397,14 @@
 
 <main>
   <LanguageSuggestion {queryString} />
+  {#if missingLink}
+    <div class="stall-tip">
+      <p role="status">{m.missing_recipe()}</p>
+      <button class="text-btn" aria-label={m.close()} onclick={() => { missingLink = false; searchInput?.focus() }}>
+        <Icon name="close" size={18} />
+      </button>
+    </div>
+  {/if}
   {#if !net.online}
     <p class="offline-banner" role="status">{m.offline_banner()}</p>
   {/if}
@@ -414,7 +434,7 @@
       <div class="summary" aria-hidden="true"><p>&nbsp;</p></div>
       <ul class="grid" data-testid="first-page">
         {#each early as recipe, i (recipe.id)}
-          <li><RecipeCard {recipe} sourceName={sourceNames.get(recipe.source) ?? recipe.source} onopen={() => (openId = recipe.id)} eager={i < EAGER} /></li>
+          <li><RecipeCard {recipe} sourceName={sourceNames.get(recipe.source) ?? recipe.source} onopen={() => openRecipe(recipe)} eager={i < EAGER} /></li>
         {/each}
       </ul>
     {:else}
@@ -467,6 +487,8 @@
         {#if mode === 'saved' && !saved.ids.length}
           <p>{m.saved_empty()}</p>
           <button class="text-btn" onclick={() => showSaved(filters, false)}>{m.browse()}</button>
+        {:else if mode !== 'saved' && conflictingIngredients().length}
+          <IngredientConflict />
         {:else}
           <p>
             {(mode === 'saved' ? m.no_saved_match : m.no_match)({ search: filters.text.trim() ? m.search_term({ text: filters.text.trim() }) : '', filters: mode !== 'saved' && activeCount() ? m.with_filters() : '' })}
@@ -488,7 +510,7 @@
     <ul class="grid" id="results" tabindex="-1">
       {#each visible as recipe, i (recipe.id)}
         <li>
-          <RecipeCard {recipe} sourceName={sourceNames.get(recipe.source) ?? recipe.source} onopen={() => (openId = recipe.id)} eager={i < EAGER} missing={found?.missing?.[recipe.id]} />
+          <RecipeCard {recipe} sourceName={sourceNames.get(recipe.source) ?? recipe.source} onopen={() => openRecipe(recipe)} eager={i < EAGER} missing={found?.missing?.[recipe.id]} />
         </li>
       {/each}
     </ul>

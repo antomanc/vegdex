@@ -34,3 +34,32 @@ test('the week follows the cook\'s filters: a course chosen is the course planne
   const sheet = page.getByRole('dialog', { name: 'Your week' });
   await expect(sheet.getByTestId('week-list').getByRole('listitem')).toHaveText([/Red Lentil Soup/]);
 });
+
+test('a short week reports how many dinners it found, and undo restores order and the request', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto('/it/');
+  await page.getByRole('button', { name: 'La settimana' }).click();
+  const sheet = page.getByRole('dialog');
+  const ready = sheet.getByRole('status');
+  const names = sheet.locator('.week-name');
+  await expect(ready).toHaveText('Cene trovate: 2 su 5');
+  const original = await names.allTextContents();
+  await sheet.getByRole('button', { name: 'Meno cene' }).click();
+  await expect(ready).toHaveText('Cene trovate: 2 su 4');
+  await sheet.locator('.week-swap').first().click();
+  await expect(ready).toHaveText('Cene trovate: 1 su 4');
+  await sheet.getByRole('button', { name: 'Nuova settimana' }).click();
+  await expect(ready).toHaveText('Cene trovate: 0 su 4');
+  await expect(sheet.getByText('Hai esaurito le alternative.', { exact: false })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Salva e fai la lista' })).toBeDisabled();
+  const undo = sheet.getByRole('button', { name: 'Annulla', exact: true });
+  await undo.click();
+  await expect(names).toHaveText(original.slice(1));
+  await undo.click();
+  await expect(names).toHaveText(original);
+  await undo.click();
+  await expect(ready).toHaveText('Cene trovate: 2 su 5');
+  await expect(names).toHaveText(original);
+  await expect(undo).toHaveCount(0);
+  await expect(sheet.getByRole('button', { name: 'Salva e fai la lista' })).toBeEnabled();
+});

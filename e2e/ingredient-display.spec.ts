@@ -100,3 +100,23 @@ test('an ingredient after an embedded weight is never dropped from the recipe sh
     await expect(page.getByRole('dialog').getByTestId('ingredients').locator('li')).toHaveText(line);
   }
 });
+
+test('the compact recipe keeps Close off the title and the creator link within reach when a photo fails', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.route('https://example.com/**', (route) => route.abort());
+  await page.goto('/it/');
+  await page.getByRole('button', { name: 'Spinach Tofu Curry', exact: true }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.locator('.hero')).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready);
+  // Measure after the opening transition. Trial waits for the hit area to settle without following the link.
+  await sheet.locator('.cta').click({ trial: true });
+  const title = await sheet.locator('h2').boundingBox();
+  const close = await sheet.locator('.close').boundingBox();
+  expect(title!.x + title!.width).toBeLessThanOrEqual(close!.x);
+  const link = await sheet.locator('.cta').boundingBox();
+  expect(link!.height).toBeGreaterThanOrEqual(44);
+  expect(link!.height).toBeLessThan(80);
+  expect(link!.y + link!.height).toBeLessThanOrEqual(680);
+  expect(await sheet.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+});

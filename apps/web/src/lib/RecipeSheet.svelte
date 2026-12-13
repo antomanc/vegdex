@@ -55,7 +55,9 @@
     manualLink = ''
     if (dialog) dialog.scrollTop = 0
   })
-  const ingredients = $derived(loadDetails(recipe.id))
+  // Early results can be replaced by a fresh row for the same recipe while the sheet is open.
+  const detailId = $derived(recipe.id)
+  let ingredients = $derived(loadDetails(detailId))
   const isSaved = $derived(saved.ids.includes(recipe.id))
   const reportUrl = $derived(`https://github.com/antomanc/vegdex/issues/new?${new URLSearchParams({
     title: `Recipe problem: ${recipe.title}`,
@@ -204,7 +206,8 @@
         </details>
       {/if}
     {:catch}
-      <p class="muted">{m.ingredients_offline({ source: sourceName })}</p>
+      <p class="muted" role="status">{m.ingredients_offline({ source: sourceName })}</p>
+      <button class="text-btn" onclick={() => (ingredients = loadDetails(recipe.id))}>{m.try_again()}</button>
     {/await}
     <p class="muted small">{m.creator_credit({ source: sourceName })}</p>
     <p class="muted small"><a href={reportUrl} target="_blank" rel="noopener">{m.report_problem()}</a></p>

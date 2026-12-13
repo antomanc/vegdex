@@ -27,20 +27,28 @@
    * What the planner is asked: how many dinners, the ones the cook keeps (null fills a slot), and the ones
    * turned down this visit, which a swap never brings back. Only the cook's taps change it.
    */
-  let ask = $state<{ count: number; slots: (string | null)[]; avoid: string[] }>({ count: 5, slots: [], avoid: [] })
+  type Plan = { count: number; slots: (string | null)[]; avoid: string[] }
+  let ask = $state.raw<Plan>({ count: 5, slots: [], avoid: [] })
+  let answered = $state.raw<Plan | null>(null)
+  let history = $state.raw<Plan[]>([])
+  const busy = $derived(ask !== answered)
   let week = $state.raw<Week | null>(null)
   let failed = $state(false)
 
   latest(
     () => {
-      const { count, slots, avoid } = $state.snapshot(ask)
+      const { count, slots, avoid } = ask
       return catalog.week($state.snapshot(query), count, slots, avoid)
     },
     (answer) => {
+      answered = ask
       week = answer
       failed = false
     },
-    () => (failed = true)
+    () => {
+      answered = ask
+      failed = true
+    }
   )
 
   const recipes = $derived(week?.recipes ?? [])
@@ -48,17 +56,31 @@
   const stats = $derived(week?.stats)
   const shared = $derived((stats?.shared ?? []).slice(0, 6).map((s) => ({ ...s, name: conceptName(s.concept) })).filter((s) => s.name))
 
-  function swap(id: string) {
+  // Pin the actual draw (including its order), not its random request. Keep this history local to the sheet.
+  function change(plan: Plan) {
+    history = [...history.slice(-9), { ...ask, slots: ids }]
+    ask = plan
+  }
+  function undo() {
+    const previous = history.at(-1)
+    if (!previous || busy) return
+    history = history.slice(0, -1)
+    ask = previous
     haptic('select')
-    ask = { count: ask.count, slots: ids.map((s) => (s === id ? null : s)), avoid: [...ask.avoid, id] }
+  }
+  function swap(id: string) {
+    if (busy) return
+    haptic('select')
+    change({ count: ask.count, slots: ids.map((s) => (s === id ? null : s)), avoid: [...ask.avoid, id] })
   }
   function reshuffle() {
+    if (busy) return
     haptic('draw')
-    ask = { count: ask.count, slots: [], avoid: [...ask.avoid, ...ids] }
+    change({ count: ask.count, slots: [], avoid: [...ask.avoid, ...ids] })
   }
   function resize(by: number) {
     const count = Math.min(Math.max(ask.count + by, MIN), MAX)
-    if (count !== ask.count) ask = { count, slots: ids.slice(0, count), avoid: ask.avoid }
+    if (!busy && !failed && count !== ask.count) change({ count, slots: ids.slice(0, count), avoid: ask.avoid })
   }
   function shop(dialog: HTMLDialogElement | null) {
     saveAll(ids)
@@ -78,19 +100,31 @@
     <div class="week-count">
       <span class="label" id="week-count-label">{m.week_dinners_label()}</span>
       <span class="stepper" role="group" aria-labelledby="week-count-label">
-        <button aria-disabled={ask.count === MIN} onclick={() => resize(-1)} aria-label={m.week_fewer()}>−</button>
+        <button aria-disabled={busy || failed || ask.count === MIN} onclick={() => resize(-1)} aria-label={m.week_fewer()}>−</button>
         <span class="value" aria-live="polite">{m.week_dinners(countArgs(ask.count))}</span>
-        <button aria-disabled={ask.count === MAX} onclick={() => resize(1)} aria-label={m.week_more()}>+</button>
+        <button aria-disabled={busy || failed || ask.count === MAX} onclick={() => resize(1)} aria-label={m.week_more()}>+</button>
       </span>
     </div>
 
+    <div class="week-progress">
+      <span role="status" aria-busy={busy}>
+        {#if busy}
+          {m.week_planning()}
+        {:else if week && !failed}
+          {m.week_ready({ found: formatNumber(ids.length), count: formatNumber(ask.count) })}
+        {/if}
+      </span>
+      {#if history.length}
+        <button class="text-btn" onclick={undo} aria-disabled={busy}>{m.week_undo()}</button>
+      {/if}
+    </div>
+
     {#if failed}
-      <p class="muted">{m.load_error()}</p>
-    {:else if !week}
-      <p class="muted" role="status">{m.week_planning()}</p>
-    {:else if !recipes.length}
-      <p class="muted">{m.week_none()}</p>
-    {:else}
+      <p class="muted" role="alert">{m.load_error()}</p>
+      <button class="text-btn" onclick={() => (ask = { ...ask })} disabled={busy}>{m.try_again()}</button>
+    {:else if week && !recipes.length}
+      <p class="muted">{history.length ? m.week_exhausted() : m.week_none()}</p>
+    {:else if week}
       {#if stats}
         <!-- The point of a planned week, in one line: one shop, fewer things. -->
         <p class="week-shop" data-testid="week-shop">
@@ -117,7 +151,7 @@
                 <span class="meta">{#if recipe.minutes}<span class="week-time">{formatMinutes(recipe.minutes)}</span>{' · '}{/if}{sourceName(recipe.source)}</span>
               </span>
             </button>
-            <button class="week-swap" onclick={() => swap(recipe.id)} aria-label={m.week_swap({ title: recipeTitle(recipe) })} title={m.week_swap({ title: recipeTitle(recipe) })}>
+            <button class="week-swap" aria-disabled={busy} onclick={() => swap(recipe.id)} aria-label={m.week_swap({ title: recipeTitle(recipe) })} title={m.week_swap({ title: recipeTitle(recipe) })}>
               <Icon name="shuffle" size={18} />
             </button>
           </li>
@@ -126,8 +160,8 @@
     {/if}
 
     <div class="sheet-footer">
-      <button class="text-btn" onclick={reshuffle} disabled={!recipes.length}>{m.week_new()}</button>
-      <button class="cta" disabled={!recipes.length} onclick={(e) => shop(e.currentTarget.closest('dialog'))}>
+      <button class="text-btn" onclick={reshuffle} disabled={busy || failed || !recipes.length}>{m.week_new()}</button>
+      <button class="cta" disabled={busy || failed || !recipes.length} onclick={(e) => shop(e.currentTarget.closest('dialog'))}>
         <Icon name="list" size={18} /> {m.week_shop()}
       </button>
     </div>
