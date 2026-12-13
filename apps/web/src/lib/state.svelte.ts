@@ -58,7 +58,12 @@ export interface ActiveFilter {
 /** Source id → blog name, filled once the catalog loads. */
 export const sourceNames = new Map<string, string>()
 
-const list = (v: string | null) => (v ? v.split(',').filter(Boolean) : [])
+// Shared links can repeat chips. Give each value one stable key, just like a hand-entered list.
+const list = (v: string | null) => [...new Set(v?.split(',').map((item) => item.trim()).filter(Boolean))]
+export function conflictingIngredients() {
+  const excluded = new Set(filters.exclude)
+  return filters.include.filter((item) => excluded.has(item))
+}
 const without = <T,>(items: T[], v: T) => items.filter((x) => x !== v)
 const mealLabels = new Map(MEAL_LABELS)
 const freeLabels = new Map(FREE)
@@ -187,7 +192,7 @@ const FILTERS: BrowseFilter[] = [
     chips: (f) => f.include.map((v) => ({ label: m.with({ ingredient: v }), patch: { include: without(f.include, v) } })),
     clear: { include: [] },
     query: (f) => ({ include: f.include }),
-    read: (p) => ({ include: list(p.get('have')) }),
+    read: (p) => ({ include: list(p.get('have')?.toLowerCase() ?? null) }),
     write: (f, p) => { if (f.include.length) p.set('have', f.include.join(',')) }
   },
   {
@@ -198,7 +203,7 @@ const FILTERS: BrowseFilter[] = [
     chips: (f) => f.exclude.map((v) => ({ label: m.without({ ingredient: v }), patch: { exclude: without(f.exclude, v) } })),
     clear: { exclude: [] },
     query: (f) => ({ exclude: f.exclude }),
-    read: (p) => ({ exclude: list(p.get('avoid')) }),
+    read: (p) => ({ exclude: list(p.get('avoid')?.toLowerCase() ?? null) }),
     write: (f, p) => { if (f.exclude.length) p.set('avoid', f.exclude.join(',')) }
   },
   {

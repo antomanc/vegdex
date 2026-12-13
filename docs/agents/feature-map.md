@@ -22,7 +22,7 @@ The first page before the worker answers is **Today's picks** from `first.json` 
 | Night mode toggle | Follows the system until switched | `lib/theme.svelte.ts` |
 | Search | Matches titles and ingredients; sorts by **Best match** while typed | `App.svelte` |
 | Signs (meal and flavor pills) | Single compact scrolling row (with desktop overflow arrows) of meals, Savory, and Sweet | `lib/FilterBar.svelte` |
-| More filters | Time limit, diet & nutrition (high protein, free-from), **Must include** and **Avoid** ingredients with suggestions | `lib/FilterBar.svelte`, `lib/IngredientField.svelte` |
+| More filters | Time limit, diet & nutrition (high protein, free-from), **Must include** and **Avoid** ingredients with suggestions; conflicts offer to retain the exclusion, never silently drop it | `lib/FilterBar.svelte`, `lib/IngredientField.svelte` |
 | Active filters | Chips for each filter, removable one by one, and Clear all | `lib/ActiveFilters.svelte` |
 | Sort | Today's picks, Top rated, Newest, Fastest, Best match | `App.svelte`, `lib/labels.ts` |
 | Empty result | Names the one filter (or the search) whose removal brings recipes back | `App.svelte` (`loosen`) |
@@ -36,11 +36,11 @@ The first page before the worker answers is **Today's picks** from `first.json` 
 
 | Name | What it shows | Code |
 | --- | --- | --- |
-| Recipe sheet | Photo, facts (time, servings, rating, protein), ingredients in the page language with the originals one action away, compact servings + units strip, Save, Share, "Cook it on <blog>", report a problem; the title rides in the top bar once scrolled | `lib/RecipeSheet.svelte`, `lib/RecipeCard.svelte` for the card |
+| Recipe sheet | Photo, facts (time, servings, rating, protein), ingredients in the page language with the originals one action away, in-place retry on incomplete downloads (also in the shopping list), clear feedback on stale shared links, compact servings + units strip, Save, Share, "Cook it on <blog>", report a problem; the title rides in the top bar once scrolled | `lib/RecipeSheet.svelte`, `lib/RecipeCard.svelte` for the card |
 | Shopping list | Saved recipes merged by aisle, per-recipe amounts, check-offs that belong to this list, share or copy | `lib/GrocerySheet.svelte`, `lib/grocery-text.ts`, `packages/core/src/grocery.ts` |
 | Pick for me (deck) | The best current matches dealt as cards: swipe or ♥ to save, ✕ or swipe left to skip, **Undo** (`Z` / `Backspace`) to step back, tap to open the recipe over the deck, **Shuffle again** at the end, desktop keyboard hint, and the shopping list once anything is saved | `lib/DeckSheet.svelte`, `App.svelte` (`pick`) |
 | Fridge sheet | What the cook has (kept on the device, `vegdex:fridge`): one-tap common ingredients, a field for the rest, and **Cook from it** with the count. Cards then say **You have everything** or **To buy: …** | `lib/FridgeSheet.svelte`, `lib/RecipeCard.svelte` (`.fit`), `packages/core/src/kitchen.ts` (`fridgeOrder`) |
-| Week planner | 3–7 dinners from the cook's filters (mains when no course is chosen) that share their shopping: things to buy for the week, what is shared, **Swap** per dinner, **New week**, and **Save and make the list** (saves them and limits the list to them) | `lib/WeekSheet.svelte`, `packages/core/src/kitchen.ts` (`planWeek`, `weekStats`) |
+| Week planner | 3–7 dinners from the cook's filters (mains when no course is chosen) that share their shopping: things to buy for the week, what is shared, **Swap** per dinner, **New week**, planned vs requested count, **Undo** (last ten changes in this sheet), and **Save and make the list** (saves them and limits the list to them) | `lib/WeekSheet.svelte`, `packages/core/src/kitchen.ts` (`planWeek`, `weekStats`) |
 
 Back closes a sheet instead of leaving the app (`lib/sheet.ts`).
 

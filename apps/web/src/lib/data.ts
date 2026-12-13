@@ -74,7 +74,13 @@ export async function loadDetails(id: string): Promise<RecipeDetails> {
     shards.set(n, shard)
   }
   const detail = (await shard)[id]
-  return Array.isArray(detail) ? { ingredients: detail } : detail ?? { ingredients: [] }
+  const result = Array.isArray(detail) ? { ingredients: detail } : detail
+  // A stale shard can be valid JSON but miss a recipe. Don't present an incomplete shopping list as done.
+  if (!Array.isArray(result?.ingredients) || !result.ingredients.length) {
+    if (shards.get(n) === shard) shards.delete(n)
+    throw new Error('Recipe details unavailable')
+  }
+  return result
 }
 
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value)

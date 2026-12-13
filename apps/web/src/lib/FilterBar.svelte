@@ -5,6 +5,7 @@
   import { m, countArgs, formatNumber, pageLocale } from './i18n'
   import Icon from './Icon.svelte'
   import IngredientField from './IngredientField.svelte'
+  import IngredientConflict from './IngredientConflict.svelte'
   import { FREE, MEAL_LABELS, TIMES } from './labels'
   import { suggestNames } from './suggest'
   import { closeSheet, sheet } from './sheet'
@@ -224,7 +225,7 @@
         {#if filters.include.length}
           <div class="chips">
             {#each filters.include as v (v)}
-              <button class="chip have" onclick={() => remove('include', v)} aria-label={m.remove({ label: v })}>{v} <Icon name="close" size={12} /></button>
+              <button type="button" class="chip have" onclick={() => remove('include', v)} aria-label={m.remove({ label: v })}>{v} <Icon name="close" size={12} /></button>
             {/each}
           </div>
         {/if}
@@ -240,12 +241,13 @@
         {#if filters.exclude.length}
           <div class="chips">
             {#each filters.exclude as v (v)}
-              <button class="chip avoid" onclick={() => remove('exclude', v)} aria-label={m.remove({ label: v })}>{m.without({ ingredient: v })} <Icon name="close" size={12} /></button>
+              <button type="button" class="chip avoid" onclick={() => remove('exclude', v)} aria-label={m.remove({ label: v })}>{m.without({ ingredient: v })} <Icon name="close" size={12} /></button>
             {/each}
           </div>
         {/if}
       </form>
 
+      <IngredientConflict />
       <div class="sheet-footer">
         {#if activeCount()}<button class="text-btn" onclick={clearAll}>{m.clear_all()}</button>{/if}
         <!-- Text still in a field joins the filters on close, so the count would be stale: say what the tap does instead. -->

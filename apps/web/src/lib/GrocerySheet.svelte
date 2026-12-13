@@ -1,5 +1,6 @@
 <script lang="ts">
   import { flip } from 'svelte/animate'
+  import { latest } from './reactive/latest.svelte'
   import { flash } from './reactive/timing.svelte'
   import { cubicOut } from 'svelte/easing'
   import { display, recipeTitle } from './translations.svelte'
@@ -48,7 +49,8 @@
     localStorage.setItem(CHECKED_KEY, JSON.stringify(checked))
   })
 
-  const lines = $derived(Promise.all(recipes.map(async (r) => ({ id: r.id, contentLanguage: r.contentLanguage, ...await loadDetails(r.id) }))))
+  const loadLines = () => Promise.all(recipes.map(async (r) => ({ id: r.id, contentLanguage: r.contentLanguage, ...await loadDetails(r.id) })))
+  let lines = $derived(loadLines())
   // English concept names keep rows and checked state stable across UI and content languages.
   // Without them (an older dataset) the list still merges by name.
   const english = loadLookup(BASE_LOCALE.code).catch((): LookupFile => ({ aliases: {} }))
@@ -60,8 +62,9 @@
   // A tick belongs to this list: items no longer on it lose theirs, so next week's olive oil isn't pre-ticked.
   // Ticks stored by name alone (before concepts), or under a row name that has since changed,
   // move to the row now holding that ingredient.
-  $effect(() => {
-    ready.then(([all, file]) => {
+  latest(
+    () => ready,
+    ([all, file]) => {
       // Without the English names the rows are not the real ones: keep every tick for later.
       if (!file.grocery && recipes.some((r) => r.concepts)) return
       const items = compileGroceryList(all.map((r) => ({ ...r, recipeId: r.id, multiplier: 1 })), options(file))
@@ -78,8 +81,9 @@
         for (const item of found) kept[key(item)] = true
       }
       if (JSON.stringify(kept) !== JSON.stringify(Object.fromEntries(Object.entries(checked).filter(([, on]) => on)))) checked = kept
-    })
-  })
+    },
+    () => { /* Preserve ticks on incomplete loads. The sheet offers a retry below. */ }
+  )
 
   /** The stored amount in steps, snapped to the grid: a recipe's yield can change between crawls. */
   function steps(r: CatalogRecipe, by = 0): number {
@@ -199,7 +203,8 @@
         </div>
       {/if}
     {:catch}
-      <p class="muted">{m.grocery_error()}</p>
+      <p class="muted" role="status">{m.grocery_error()}</p>
+      <button class="text-btn" onclick={() => (lines = loadLines())}>{m.try_again()}</button>
     {/await}
   </div>
 </dialog>

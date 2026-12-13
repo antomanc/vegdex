@@ -55,3 +55,34 @@ test('the dock keeps Back to top, the shopping list and Pick for me on a phone s
     await expect(keys[1]!).toContainText('1');
   }
 });
+
+test('compact Italian controls keep complete names, time units and reachable targets with larger text', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto('/it/');
+  await page.locator('.heart').first().click();
+  await page.addStyleTag({ content: 'html { font-size: 125% !important }' });
+  await page.evaluate(() => document.fonts.ready);
+  const keys = page.locator('.shortcuts button, .filter-controls .seg');
+  await expect(keys).toHaveCount(7);
+  for (const key of await keys.all()) {
+    const box = await key.boundingBox();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+  }
+  for (const label of await page.locator('.shortcut span:not(.shortcut-count)').all()) {
+    expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  }
+  const unit = page.locator('.filter-controls .seg-unit').last();
+  expect((await unit.boundingBox())!.width).toBeGreaterThan(10);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+});
+
+test('pasting one long word never pushes search or filter recovery off screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 680 });
+  for (const filter of ['q', 'have', 'avoid']) {
+    await page.goto('/it/?' + filter + '=' + 'w'.repeat(65));
+    await expect(page.getByTestId('result-count')).toBeVisible();
+    await expect(page.locator(filter === 'avoid' ? '.active-filters' : '.status.empty')).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
+  }
+});
