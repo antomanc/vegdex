@@ -80,7 +80,10 @@ export function pickImage(v: unknown): string | null {
 
 function isoDate(v: unknown): string | null {
   if (typeof v !== 'string') return null;
-  const d = new Date(v.replace(/\b(a|p)\.m\./i, '$1m').replace(/\./g, ''));
+  // The dot after ISO seconds is decimal punctuation, not an abbreviation like "Dec." or "a.m.".
+  const text = v.trim();
+  const iso = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\./i.test(text);
+  const d = new Date(iso ? text : text.replace(/\b(a|p)\.m\./i, '$1m').replace(/\./g, ''));
   return Number.isNaN(d.getTime()) ? null : d.toISOString().slice(0, 10);
 }
 
